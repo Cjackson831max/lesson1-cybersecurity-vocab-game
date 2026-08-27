@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 1 Cybersecurity Vocabulary Game</title>
+<style>
+  :root{
+    --bg1:#0a1628;
+    --bg2:#0f2340;
+    --accent:#00d4ff;
+    --accent2:#00ff9d;
+    --wrong:#ff4d6d;
+    --card:#132a4a;
+    --card-border:#1e4370;
+    --text:#e8f1ff;
+    --muted:#8fa8c9;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    color:var(--text);
+    min-height:100vh;
+    padding:16px;
+  }
+  .wrap{max-width:900px;margin:0 auto;}
+  header{text-align:center;margin-bottom:18px;}
+  h1{
+    margin:0 0 4px;
+    font-size:1.5em;
+    letter-spacing:0.5px;
+    color:var(--accent);
+    text-shadow:0 0 12px rgba(0,212,255,0.35);
+  }
+  .subtitle{color:var(--muted);font-size:0.95em;}
+
+  .mode-select{
+    display:flex;
+    gap:10px;
+    justify-content:center;
+    margin:16px 0 24px;
+    flex-wrap:wrap;
+  }
+  .mode-btn{
+    background:var(--card);
+    border:2px solid var(--card-border);
+    color:var(--text);
+    padding:12px 22px;
+    border-radius:10px;
+    font-size:1em;
+    cursor:pointer;
+    transition:all .2s ease;
+  }
+  .mode-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .mode-btn.active{background:var(--accent);color:#00243d;border-color:var(--accent);font-weight:700;}
+
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  /* ---------- Scoreboard ---------- */
+  .scoreboard{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:10px;
+    padding:10px 16px;
+    margin-bottom:16px;
+    font-size:0.95em;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .scoreboard span{color:var(--accent2);font-weight:700;}
+  .reset-btn{
+    background:transparent;
+    border:1px solid var(--card-border);
+    color:var(--muted);
+    padding:6px 14px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:0.85em;
+  }
+  .reset-btn:hover{border-color:var(--wrong);color:var(--wrong);}
+
+  /* ---------- Matching game ---------- */
+  .match-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+  }
+  @media (max-width:640px){
+    .match-grid{grid-template-columns:1fr;}
+  }
+  .col-title{
+    text-align:center;
+    color:var(--muted);
+    font-size:0.85em;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    margin-bottom:8px;
+  }
+  .match-item{
+    background:var(--card);
+    border:2px solid var(--card-border);
+    border-radius:10px;
+    padding:12px 14px;
+    margin-bottom:10px;
+    cursor:pointer;
+    font-size:0.92em;
+    line-height:1.35;
+    transition:all .15s ease;
+    min-height:20px;
+  }
+  .match-item:hover{border-color:var(--accent);}
+  .match-item.selected{
+    border-color:var(--accent);
+    background:#173456;
+    box-shadow:0 0 10px rgba(0,212,255,0.35);
+  }
+  .match-item.correct{
+    border-color:var(--accent2);
+    background:#0f3d2e;
+    color:var(--accent2);
+    cursor:default;
+    opacity:0.85;
+  }
+  .match-item.wrong-flash{
+    border-color:var(--wrong);
+    background:#3d1420;
+    animation:shake .35s;
+  }
+  @keyframes shake{
+    0%,100%{transform:translateX(0);}
+    25%{transform:translateX(-5px);}
+    75%{transform:translateX(5px);}
+  }
+  .match-complete{
+    text-align:center;
+    padding:30px 20px;
+    display:none;
+  }
+  .match-complete.show{display:block;}
+  .match-complete h2{color:var(--accent2);}
+
+  /* ---------- Quiz mode ---------- */
+  .quiz-card{
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:12px;
+    padding:22px;
+  }
+  .q-progress{color:var(--muted);font-size:0.85em;margin-bottom:6px;}
+  .q-term{
+    font-size:1.25em;
+    font-weight:700;
+    color:var(--accent);
+    margin:4px 0 18px;
+  }
+  .q-options{display:flex;flex-direction:column;gap:10px;}
+  .option-btn{
+    text-align:left;
+    background:#0e2038;
+    border:2px solid var(--card-border);
+    color:var(--text);
+    padding:12px 14px;
+    border-radius:9px;
+    font-size:0.92em;
+    line-height:1.35;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .option-btn:hover:not(:disabled){border-color:var(--accent);}
+  .option-btn:disabled{cursor:default;}
+  .option-btn.correct-answer{
+    border-color:var(--accent2);
+    background:#0f3d2e;
+    color:var(--accent2);
+  }
+  .option-btn.wrong-answer{
+    border-color:var(--wrong);
+    background:#3d1420;
+    color:#ffc2cd;
+  }
+  .feedback{
+    margin-top:14px;
+    min-height:24px;
+    font-size:0.9em;
+    color:var(--muted);
+  }
+  .next-btn{
+    margin-top:16px;
+    background:var(--accent);
+    color:#00243d;
+    border:none;
+    padding:10px 20px;
+    border-radius:8px;
+    font-weight:700;
+    cursor:pointer;
+    display:none;
+  }
+  .next-btn.show{display:inline-block;}
+
+  .quiz-complete{
+    text-align:center;
+    padding:20px;
+  }
+  .quiz-complete h2{color:var(--accent2);font-size:1.8em;}
+  .quiz-complete .big-score{
+    font-size:2.4em;
+    font-weight:800;
+    color:var(--accent);
+    margin:10px 0;
+  }
+  .retry-btn{
+    background:var(--accent2);
+    color:#00243d;
+    border:none;
+    padding:12px 26px;
+    border-radius:9px;
+    font-weight:700;
+    font-size:1em;
+    cursor:pointer;
+    margin-top:14px;
+  }
+  footer{
+    text-align:center;
+    color:var(--muted);
+    font-size:0.75em;
+    margin-top:24px;
+    opacity:0.6;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🔐 Lesson 1: Cybersecurity Vocabulary</h1>
+    <div class="subtitle">Match terms to definitions, or take the self-graded quiz.</div>
+  </header>
+
+  <div class="mode-select">
+    <button class="mode-btn active" data-mode="match">🧩 Matching Game</button>
+    <button class="mode-btn" data-mode="quiz">📝 Quiz Mode</button>
+  </div>
+
+  <!-- MATCHING PANEL -->
+  <div class="panel active" id="panel-match">
+    <div class="scoreboard">
+      <div>Matched: <span id="match-count">0</span> / <span id="match-total">12</span></div>
+      <div>Attempts: <span id="match-attempts">0</span></div>
+      <button class="reset-btn" id="match-reset">Shuffle / Restart</button>
+    </div>
+
+    <div class="match-grid">
+      <div>
+        <div class="col-title">Terms</div>
+        <div id="terms-col"></div>
+      </div>
+      <div>
+        <div class="col-title">Definitions</div>
+        <div id="defs-col"></div>
+      </div>
+    </div>
+
+    <div class="match-complete" id="match-complete">
+      <h2>✅ All Matched!</h2>
+      <p id="match-summary"></p>
+      <button class="retry-btn" id="match-play-again">Play Again</button>
+    </div>
+  </div>
+
+  <!-- QUIZ PANEL -->
+  <div class="panel" id="panel-quiz">
+    <div class="scoreboard">
+      <div>Score: <span id="quiz-score">0</span> / <span id="quiz-total">12</span></div>
+      <button class="reset-btn" id="quiz-reset">Restart Quiz</button>
+    </div>
+
+    <div id="quiz-active">
+      <div class="quiz-card">
+        <div class="q-progress" id="q-progress">Question 1 of 12</div>
+        <div class="q-term" id="q-term">Term</div>
+        <div class="q-options" id="q-options"></div>
+        <div class="feedback" id="q-feedback"></div>
+        <button class="next-btn" id="q-next">Next Question →</button>
+      </div>
+    </div>
+
+    <div class="quiz-complete" id="quiz-complete" style="display:none;">
+      <h2>Quiz Complete!</h2>
+      <div class="big-score" id="final-score">0 / 12</div>
+      <p id="final-msg"></p>
+      <button class="retry-btn" id="quiz-play-again">Try Again</button>
+    </div>
+  </div>
+
+  <footer>Lesson 1 Cybersecurity Vocabulary Study Game</footer>
+</div>
+
+<script>
+const VOCAB = [
+  {term:"Adversary-In-The-Middle", def:"An attack where the adversary positions himself in between the user and the system so that he can intercept and alter data traveling between them."},
+  {term:"Breach", def:"The loss of control, compromise, unauthorized disclosure, unauthorized acquisition, or a similar event where someone unauthorized accesses personally identifiable information, or an authorized user accesses it for an unauthorized purpose."},
+  {term:"Critical Infrastructure", def:"Physical or virtual systems and assets so vital to the U.S. that their loss would have a debilitating impact on security, the economy, public health, or safety."},
+  {term:"Cyber Space", def:"The virtual computer world, which includes the people using the systems."},
+  {term:"Defense", def:"The ability to prevent, detect, and respond to cyber attacks."},
+  {term:"Denial-of-Service (DoS)", def:"The prevention of authorized access to resources or the delaying of time-critical operations."},
+  {term:"Distributed-Denial-of-Service (DDoS)", def:"A denial of service technique that uses numerous hosts to perform the attack."},
+  {term:"Protection", def:"Prevention of damage to, protection of, and restoration of computers and electronic systems and devices."},
+  {term:"Ransomware", def:"A type of malicious attack where attackers encrypt an organization's data and demand payment to restore access."},
+  {term:"Safety", def:"Refers to safe practices when using the internet to prevent attacks."},
+  {term:"Security", def:"The protection of computer software, systems, and networks from threats."},
+  {term:"Social Engineering", def:"A manipulation technique that exploits human error to gain private information, access, or valuables."}
+];
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+/* ---------------- Mode switching ---------------- */
+const modeBtns = document.querySelectorAll('.mode-btn');
+modeBtns.forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    modeBtns.forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-match').classList.remove('active');
+    document.getElementById('panel-quiz').classList.remove('active');
+    document.getElementById('panel-'+btn.dataset.mode).classList.add('active');
+  });
+});
+
+/* ================= MATCHING GAME ================= */
+let matchedCount = 0;
+let matchAttempts = 0;
+let selectedTerm = null;
+let selectedDef = null;
+let termOrder = [];
+let defOrder = [];
+
+function initMatch(){
+  matchedCount = 0;
+  matchAttempts = 0;
+  selectedTerm = null;
+  selectedDef = null;
+  document.getElementById('match-count').textContent = '0';
+  document.getElementById('match-attempts').textContent = '0';
+  document.getElementById('match-total').textContent = VOCAB.length;
+  document.getElementById('match-complete').classList.remove('show');
+
+  termOrder = shuffle(VOCAB.map((v,i)=>i));
+  defOrder = shuffle(VOCAB.map((v,i)=>i));
+
+  const termsCol = document.getElementById('terms-col');
+  const defsCol = document.getElementById('defs-col');
+  termsCol.innerHTML = '';
+  defsCol.innerHTML = '';
+
+  termOrder.forEach(idx=>{
+    const div = document.createElement('div');
+    div.className = 'match-item';
+    div.dataset.idx = idx;
+    div.dataset.type = 'term';
+    div.textContent = VOCAB[idx].term;
+    div.addEventListener('click', ()=>selectMatchItem(div));
+    termsCol.appendChild(div);
+  });
+
+  defOrder.forEach(idx=>{
+    const div = document.createElement('div');
+    div.className = 'match-item';
+    div.dataset.idx = idx;
+    div.dataset.type = 'def';
+    div.textContent = VOCAB[idx].def;
+    div.addEventListener('click', ()=>selectMatchItem(div));
+    defsCol.appendChild(div);
+  });
+}
+
+function selectMatchItem(el){
+  if(el.classList.contains('correct')) return;
+  const type = el.dataset.type;
+
+  if(type === 'term'){
+    if(selectedTerm) selectedTerm.classList.remove('selected');
+    selectedTerm = el;
+    el.classList.add('selected');
+  } else {
+    if(selectedDef) selectedDef.classList.remove('selected');
+    selectedDef = el;
+    el.classList.add('selected');
+  }
+
+  if(selectedTerm && selectedDef){
+    matchAttempts++;
+    document.getElementById('match-attempts').textContent = matchAttempts;
+    if(selectedTerm.dataset.idx === selectedDef.dataset.idx){
+      selectedTerm.classList.add('correct');
+      selectedDef.classList.add('correct');
+      selectedTerm.classList.remove('selected');
+      selectedDef.classList.remove('selected');
+      matchedCount++;
+      document.getElementById('match-count').textContent = matchedCount;
+      selectedTerm = null;
+      selectedDef = null;
+      if(matchedCount === VOCAB.length){
+        setTimeout(()=>{
+          document.getElementById('match-summary').textContent =
+            `You completed the match in ${matchAttempts} attempts (${VOCAB.length} minimum possible).`;
+          document.getElementById('match-complete').classList.add('show');
+        }, 300);
+      }
+    } else {
+      const t = selectedTerm, d = selectedDef;
+      t.classList.add('wrong-flash');
+      d.classList.add('wrong-flash');
+      setTimeout(()=>{
+        t.classList.remove('selected','wrong-flash');
+        d.classList.remove('selected','wrong-flash');
+      }, 450);
+      selectedTerm = null;
+      selectedDef = null;
+    }
+  }
+}
+
+document.getElementById('match-reset').addEventListener('click', initMatch);
+document.getElementById('match-play-again').addEventListener('click', initMatch);
+
+/* ================= QUIZ MODE ================= */
+let quizOrder = [];
+let quizIndex = 0;
+let quizScore = 0;
+let answered = false;
+
+function initQuiz(){
+  quizOrder = shuffle(VOCAB.map((v,i)=>i));
+  quizIndex = 0;
+  quizScore = 0;
+  document.getElementById('quiz-score').textContent = '0';
+  document.getElementById('quiz-total').textContent = VOCAB.length;
+  document.getElementById('quiz-complete').style.display = 'none';
+  document.getElementById('quiz-active').style.display = 'block';
+  loadQuestion();
+}
+
+function loadQuestion(){
+  answered = false;
+  const vocabIdx = quizOrder[quizIndex];
+  const correct = VOCAB[vocabIdx];
+
+  document.getElementById('q-progress').textContent = `Question ${quizIndex+1} of ${VOCAB.length}`;
+  document.getElementById('q-term').textContent = correct.term;
+  document.getElementById('q-feedback').textContent = '';
+  document.getElementById('q-next').classList.remove('show');
+
+  // build 4 options: correct def + 3 random distractors
+  const distractorPool = VOCAB.filter((v,i)=>i!==vocabIdx);
+  const distractors = shuffle(distractorPool).slice(0,3);
+  const options = shuffle([{...correct, isCorrect:true}, ...distractors.map(d=>({...d,isCorrect:false}))]);
+
+  const optWrap = document.getElementById('q-options');
+  optWrap.innerHTML = '';
+  options.forEach(opt=>{
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt.def;
+    btn.addEventListener('click', ()=>selectOption(btn, opt.isCorrect));
+    optWrap.appendChild(btn);
+  });
+}
+
+function selectOption(btn, isCorrect){
+  if(answered) return;
+  answered = true;
+  const allBtns = document.querySelectorAll('#q-options .option-btn');
+  allBtns.forEach(b=>b.disabled = true);
+
+  if(isCorrect){
+    btn.classList.add('correct-answer');
+    quizScore++;
+    document.getElementById('quiz-score').textContent = quizScore;
+    document.getElementById('q-feedback').textContent = '✅ Correct!';
+    document.getElementById('q-feedback').style.color = 'var(--accent2)';
+  } else {
+    btn.classList.add('wrong-answer');
+    allBtns.forEach(b=>{
+      if(b.textContent === VOCAB[quizOrder[quizIndex]].def){
+        b.classList.add('correct-answer');
+      }
+    });
+    document.getElementById('q-feedback').textContent = '❌ Not quite — correct answer highlighted above.';
+    document.getElementById('q-feedback').style.color = 'var(--wrong)';
+  }
+  document.getElementById('q-next').classList.add('show');
+}
+
+document.getElementById('q-next').addEventListener('click', ()=>{
+  quizIndex++;
+  if(quizIndex < VOCAB.length){
+    loadQuestion();
+  } else {
+    finishQuiz();
+  }
+});
+
+function finishQuiz(){
+  document.getElementById('quiz-active').style.display = 'none';
+  document.getElementById('quiz-complete').style.display = 'block';
+  document.getElementById('final-score').textContent = `${quizScore} / ${VOCAB.length}`;
+  const pct = Math.round((quizScore/VOCAB.length)*100);
+  let msg = '';
+  if(pct === 100) msg = "Perfect score! You know your cyber vocabulary cold. 🔒";
+  else if(pct >= 80) msg = "Great job! Just a couple to review.";
+  else if(pct >= 60) msg = "Good effort — review the missed terms and try again.";
+  else msg = "Keep practicing! Try the Matching Game to reinforce these terms.";
+  document.getElementById('final-msg').textContent = `${msg} (${pct}%)`;
+}
+
+document.getElementById('quiz-reset').addEventListener('click', initQuiz);
+document.getElementById('quiz-play-again').addEventListener('click', initQuiz);
+
+/* init both on load */
+initMatch();
+initQuiz();
+</script>
+</body>
+</html>
